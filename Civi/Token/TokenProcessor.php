@@ -141,6 +141,10 @@ class TokenProcessor {
   /**
    * Register a string for which we'll need to merge in tokens.
    *
+   * This may also be called after evaluate(), eg from a civi.token.render
+   * listener. render() then uses the values already evaluated, so a token
+   * that no message used at evaluate() time usually has no value.
+   *
    * @param string $name
    *   Ex: 'subject', 'body_html'.
    * @param string $value

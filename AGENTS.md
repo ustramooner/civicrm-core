@@ -65,6 +65,12 @@ To access private or protected object properties, use the Civi\Test\Invasive hel
 - In Afform `*.aff.html`, leave static text plain in markup and attributes handled by `Civi\Afform\StringVisitor` (see `CRM_Utils_JS::getContentSelectors()`, `getAttributeSelectors()`, and `getDefnSelectors()` — including headings, `legend`, `p`, `div.af-markup`, `div.help`, `th`, `label`, `button`, `a`, `af-title`, `title`, and `af-field` `defn` labels/help/placeholders/options): Afform extracts and translates them at render time, with the providing extension's translations first. Use `{{:: ts('...') }}` (or `ts('...')` in Angular expression attributes such as `crm-title` or `af-api4-*-msg`) only where `StringVisitor` does not apply — blocks containing Angular `{{ ... }}` expressions, strings with `%1`/plural substitutions, or elements outside `getContentSelectors()` (e.g. plain `<div>`, `<span>`, `<li>`).
 - SearchKit displays in `managed/*.mgd.php`: leave their texts bare (labels, descriptions, tooltips, empty values, button and link texts). `SearchDisplay.get` translates them on read with the managing extension's translations; `E::ts()` there runs when the record is reconciled and stores one locale's text in the database. Texts containing markup or Smarty, and the `rewrite` of an `html` column, aren't translated on read.
 
+## Adding or exposing an API
+
+Before you add a public method, make a private one public, or propose a new hook, show that the existing public calls cannot already do it. Try combining them in a test first: a method may work in more situations than its docblock or the dev docs describe. Needing Reflection, `@internal` code or a property marked "DO NOT access" usually means a public route was missed, not that the private code should be made public. In the PR, say which public calls you tried and why they were not enough.
+
+For example, a `civi.token.render` listener that needs the row's tokens merged into a new string can call `addMessage()` on the event's TokenProcessor and then `$e->row->render()`; no new TokenProcessor method is needed.
+
 ## Deprecated code
 
 Code marked `@deprecated` is being phased out. Treat it all the same way, whatever the tag says replaces it (a method, APIv4, or a core extension such as `user_dashboard`):

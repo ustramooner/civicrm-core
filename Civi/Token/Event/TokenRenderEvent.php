@@ -13,6 +13,11 @@ namespace Civi\Token\Event;
  * way within this event. The event primarily exists to facilitate
  * a transition of some legacy code.
  *
+ * To merge the row's tokens into a new string, register it with
+ * $e->getTokenProcessor()->addMessage() and call $e->row->render(). That
+ * dispatches this event again, so guard your listener against re-entry.
+ * See https://docs.civicrm.org/dev/en/latest/hooks/civi.token.render/
+ *
  * Event name: 'civi.token.render'
  */
 class TokenRenderEvent extends TokenEvent {
