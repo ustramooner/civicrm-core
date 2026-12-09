@@ -114,6 +114,44 @@ class CRM_Utils_MailTest extends CiviUnitTestCase {
     $this->assertSame('Unable to send email. Please report this message to the site administrator', CRM_Core_Session::singleton()->getStatus()[0]['text']);
   }
 
+  /**
+   * A mailer can throw CRM_Utils_Mail_UserFacingException to tell the user why
+   * the email was not sent.
+   */
+  public function testMailUserFacingException(): void {
+    $params = [
+      'toEmail' => 'a@example.com',
+      'from' => 'b@example.com',
+    ];
+    Civi::settings()->set('mailing_backend', [
+      'outBound_option' => CRM_Mailing_Config::OUTBOUND_OPTION_MOCK,
+      'preSendCallback' => ['CRM_Utils_MailTest', 'mailerUserFacingError'],
+    ]);
+
+    $this->assertFalse(CRM_Utils_Mail::send($params, $errorMessage));
+    $this->assertSame('Email not sent: the message is over the 10 MB limit & needs to be smaller.', $errorMessage);
+    $this->assertSame('Email not sent: the message is over the 10 MB limit &amp; needs to be smaller.', CRM_Core_Session::singleton()->getStatus()[0]['text']);
+  }
+
+  /**
+   * Other exceptions thrown by a mailer are not shown to the user, and the
+   * send is reported as failed.
+   */
+  public function testMailOtherExceptionIsNotShown(): void {
+    $params = [
+      'toEmail' => 'a@example.com',
+      'from' => 'b@example.com',
+    ];
+    Civi::settings()->set('mailing_backend', [
+      'outBound_option' => CRM_Mailing_Config::OUTBOUND_OPTION_MOCK,
+      'preSendCallback' => ['CRM_Utils_MailTest', 'mailerOtherError'],
+    ]);
+
+    $this->assertFalse(CRM_Utils_Mail::send($params, $errorMessage));
+    $this->assertSame('Relay smtp.internal.example refused user civi-relay', $errorMessage);
+    $this->assertSame('Unable to send email. Please report this message to the site administrator', CRM_Core_Session::singleton()->getStatus()[0]['text']);
+  }
+
   public function testEmptyText(): void {
     $mailHelper = new CiviMailUtils($this);
     $params = [
@@ -330,6 +368,20 @@ class CRM_Utils_MailTest extends CiviUnitTestCase {
    */
   private function clearPreSendFilters(CRM_Utils_Mail_FilteredPearMailer $mailer): void {
     (new ReflectionProperty($mailer, '_filters'))->setValue($mailer, []);
+  }
+
+  /**
+   * Mailer that refuses the message with a reason meant for the user.
+   */
+  public static function mailerUserFacingError(): void {
+    throw new CRM_Utils_Mail_UserFacingException('Email not sent: the message is over the 10 MB limit & needs to be smaller.');
+  }
+
+  /**
+   * Mailer that fails with details that are not meant for the user.
+   */
+  public static function mailerOtherError(): void {
+    throw new CRM_Core_Exception('Relay smtp.internal.example refused user civi-relay');
   }
 
   /**

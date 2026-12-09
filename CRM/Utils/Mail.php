@@ -284,7 +284,11 @@ class CRM_Utils_Mail {
       catch (Exception $e) {
         $errorMessage = $e->getMessage();
         \Civi::log()->error('Mailing error: ' . $errorMessage);
-        CRM_Core_Session::setStatus(ts('Unable to send email. Please report this message to the site administrator'), ts('Mailing Error'), 'error');
+        // Only show the real reason when the mailer says it is meant for the user.
+        $statusMessage = $e instanceof CRM_Utils_Mail_UserFacingException
+          ? htmlspecialchars($errorMessage)
+          : ts('Unable to send email. Please report this message to the site administrator');
+        CRM_Core_Session::setStatus($statusMessage, ts('Mailing Error'), 'error');
         return FALSE;
       }
       if ($result instanceof PEAR_Error) {
