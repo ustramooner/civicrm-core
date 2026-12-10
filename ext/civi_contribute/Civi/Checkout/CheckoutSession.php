@@ -331,13 +331,18 @@ class CheckoutSession {
   }
 
   /**
+   * Get the url to return to after an offsite or embedded payment.
+   *
+   * The donor's browser opens it after leaving the payment processor, so it
+   * is always a frontend url, even when the request that starts the checkout
+   * is not a frontend page.
+   *
    * @return string
    */
   public function getLandingUrl(): string {
-    return (string) \Civi::url('civicrm/checkout/continue')
+    return (string) \Civi::url('frontend://civicrm/checkout/continue')
       ->setQuery(['session' => $this->tokenise()])
-      ->setPreferFormat('absolute')
-      ->setScheme('current');
+      ->setPreferFormat('absolute');
   }
 
   /**

@@ -127,6 +127,41 @@ class CheckoutTest extends TestCase implements HeadlessInterface {
     $this->assertEquals($result['redirect'], $checkoutSession->getNextUrl());
   }
 
+  /**
+   * The landing url is opened by the donor's browser after the payment
+   * processor, so it must be a frontend url even when the request that starts
+   * the checkout is not a frontend page.
+   */
+  public function testLandingUrlIsFrontend(): void {
+    $contribution = $this->createPendingContribution();
+    $checkoutSession = new CheckoutSession($contribution['id'], 'pay_later');
+
+    $config = \CRM_Core_Config::singleton();
+    $originalUserSystem = $config->userSystem;
+    // Render each scheme differently, and report a backend page.
+    $config->userSystem = new class() extends \CRM_Utils_System_UnitTests {
+
+      public function getRouteUrl(string $scheme, string $path, ?string $query): ?string {
+        return "https://example.org/$scheme/$path" . ($query ? "?$query" : '');
+      }
+
+      public function isFrontEndPage() {
+        return FALSE;
+      }
+
+    };
+    try {
+      $landingUrl = $checkoutSession->getLandingUrl();
+    }
+    finally {
+      $config->userSystem = $originalUserSystem;
+    }
+
+    $this->assertStringStartsWith('https://example.org/frontend/civicrm/checkout/continue?session=', $landingUrl);
+    parse_str((string) parse_url($landingUrl, PHP_URL_QUERY), $query);
+    $this->assertEquals($contribution['id'], CheckoutSession::restoreFromToken($query['session'])->getContributionId());
+  }
+
   protected function createPendingContribution(): array {
     return \Civi\Api4\Order::create(FALSE)
       ->setContributionValues([
